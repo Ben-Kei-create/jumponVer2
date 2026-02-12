@@ -24,13 +24,13 @@ JumpOn2/
 │   │   └── HapticsManager.swift  # CoreHaptics patterns (Stretch/Release/Perfect)
 │   ├── Mutations/
 │   │   └── Mutation.swift        # Roguelite mutation system (The Lab)
-│   └── Data/
-│       └── MilestoneManager.swift # Altitude milestone tracking
-├── Views/
-│   ├── ContentView.swift         # Root view + all UI screens
-│   └── LabView.swift             # The Lab (mutation purchase screen)
-└── Resources/
-    └── UniverseData.json         # 19 altitude milestones with surreal commentary
+│   ├── Data/
+│   │   └── MilestoneManager.swift # Altitude milestone tracking
+│   ├── Views/
+│   │   ├── ContentView.swift     # Root view + all UI screens
+│   │   └── LabView.swift         # The Lab (mutation purchase screen)
+│   └── Resources/
+│       └── UniverseData.json     # 19 altitude milestones with surreal commentary
 ```
 
 ## Key Systems

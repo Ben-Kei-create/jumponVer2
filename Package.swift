@@ -20,7 +20,7 @@ let package = Package(
             name: "JumpOn2",
             path: "JumpOn2/Sources",
             resources: [
-                .copy("../Resources/UniverseData.json")
+                .copy("Resources/UniverseData.json")
             ]
         ),
     ]
