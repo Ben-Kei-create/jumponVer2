@@ -74,13 +74,15 @@ final class MilestoneManager: ObservableObject {
     // MARK: - Fallback Data
 
     static let fallbackMilestones: [Milestone] = [
-        Milestone(altitude: 100, title: "100 Meters", surreal_comment: "The Statue of Liberty looks up at you.", background_effect_type: "none"),
-        Milestone(altitude: 10_000, title: "10 Kilometers", surreal_comment: "The air is thin. You don't have lungs, so it's fine.", background_effect_type: "wind_lines"),
-        Milestone(altitude: 100_000, title: "Kármán Line", surreal_comment: "You are officially in space.", background_effect_type: "stars_appear"),
-        Milestone(altitude: 384_400_000, title: "The Moon", surreal_comment: "One small step for a stickman.", background_effect_type: "moon_flyby"),
-        Milestone(altitude: 1.496e11, title: "1 AU", surreal_comment: "You just passed the Sun.", background_effect_type: "solar_glow"),
-        Milestone(altitude: 4.014e16, title: "Proxima Centauri", surreal_comment: "The nearest star.", background_effect_type: "starfield_dense"),
-        Milestone(altitude: 9.461e20, title: "Edge of Milky Way", surreal_comment: "You've left the galaxy.", background_effect_type: "galaxy_receding"),
-        Milestone(altitude: 1.305e26, title: "Event Horizon", surreal_comment: "The universe was the trampoline all along.", background_effect_type: "event_horizon")
+        Milestone(altitude: 0, title: "Ground Zero", surreal_comment: "The starting point. Gravity is 1G. Enjoy it while it lasts.", background_effect_type: "none"),
+        Milestone(altitude: 333, title: "Tokyo Tower", surreal_comment: "A red and white steel structure. Physics doesn't care about tourism.", background_effect_type: "none"),
+        Milestone(altitude: 8848, title: "Mt. Everest", surreal_comment: "The air is thin. You don't have lungs, so it's irrelevant.", background_effect_type: "wind_particles"),
+        Milestone(altitude: 100_000, title: "Kármán Line", surreal_comment: "Space begins here. The sky turns black, not out of malice, but lack of scattering.", background_effect_type: "fade_to_black"),
+        Milestone(altitude: 400_000, title: "ISS Orbit", surreal_comment: "You are falling around the Earth. It's called orbit. Don't vomit.", background_effect_type: "floating_debris"),
+        Milestone(altitude: 384_400_000, title: "The Moon", surreal_comment: "A desolate rock. Lower gravity means slower falls. Timing is key.", background_effect_type: "moon_surface"),
+        Milestone(altitude: 1.496e11, title: "1 AU — Sun Distance", surreal_comment: "It's hot. But in a vacuum, heat transfer is inefficient. You're fine.", background_effect_type: "solar_glare"),
+        Milestone(altitude: 9.461e15, title: "1 Light Year", surreal_comment: "The concept of 'distance' starts to lose meaning. Time dilation active.", background_effect_type: "star_streaks"),
+        Milestone(altitude: 2.366e22, title: "Andromeda", surreal_comment: "A trillion stars. None of them know you exist.", background_effect_type: "galaxy_spiral"),
+        Milestone(altitude: 1.305e26, title: "Event Horizon", surreal_comment: "The edge of the observable universe. There is nothing beyond. Jump anyway.", background_effect_type: "cmb_noise")
     ]
 }

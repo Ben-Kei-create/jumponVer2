@@ -1,6 +1,12 @@
 {
   "milestones": [
     {
+      "altitude": 0,
+      "title": "Ground Zero",
+      "surreal_comment": "The starting point. Gravity is 1G. Enjoy it while it lasts.",
+      "background_effect_type": "none"
+    },
+    {
       "altitude": 10,
       "title": "10 Meters",
       "surreal_comment": "A three-story building. You've achieved what an elevator does without trying.",
@@ -13,46 +19,70 @@
       "background_effect_type": "none"
     },
     {
+      "altitude": 333,
+      "title": "Tokyo Tower",
+      "surreal_comment": "A red and white steel structure. Physics doesn't care about tourism.",
+      "background_effect_type": "none"
+    },
+    {
+      "altitude": 634,
+      "title": "Tokyo Skytree",
+      "surreal_comment": "The tallest tower in Japan. You passed it in 0.3 seconds. It took 4 years to build.",
+      "background_effect_type": "none"
+    },
+    {
       "altitude": 1000,
       "title": "1 Kilometer",
       "surreal_comment": "Burj Khalifa height. Built by 12,000 workers. You did it with one trampoline.",
       "background_effect_type": "wind_lines"
     },
     {
+      "altitude": 8848,
+      "title": "Mt. Everest",
+      "surreal_comment": "The air is thin. You don't have lungs, so it's irrelevant.",
+      "background_effect_type": "wind_particles"
+    },
+    {
       "altitude": 10000,
       "title": "10 Kilometers",
-      "surreal_comment": "Cruising altitude. The air is thin. You don't have lungs, so it's fine.",
+      "surreal_comment": "Cruising altitude. Passengers are eating peanuts. You are a line drawing doing physics.",
       "background_effect_type": "wind_lines"
     },
     {
       "altitude": 39000,
-      "title": "39 Kilometers",
+      "title": "39 Kilometers — Stratosphere",
       "surreal_comment": "Felix Baumgartner jumped from here. He had a parachute. You have nothing. Respect.",
       "background_effect_type": "sky_darkening"
     },
     {
       "altitude": 100000,
-      "title": "100 Kilometers — Kármán Line",
-      "surreal_comment": "Congratulations. You are officially in space. No one can hear you bounce.",
-      "background_effect_type": "stars_appear"
+      "title": "Kármán Line",
+      "surreal_comment": "Space begins here. The sky turns black, not out of malice, but lack of scattering.",
+      "background_effect_type": "fade_to_black"
     },
     {
-      "altitude": 408000,
-      "title": "408 Kilometers — ISS Orbit",
-      "surreal_comment": "Astronauts wave at you from the window. They seem concerned.",
+      "altitude": 400000,
+      "title": "ISS Orbit",
+      "surreal_comment": "You are falling around the Earth. It's called orbit. Don't vomit.",
+      "background_effect_type": "floating_debris"
+    },
+    {
+      "altitude": 35786000,
+      "title": "Geostationary Orbit",
+      "surreal_comment": "Satellites hover here, pretending to be stationary. They're falling. Like you. Like everything.",
       "background_effect_type": "stars_appear"
     },
     {
       "altitude": 384400000,
-      "title": "384,400 Kilometers — The Moon",
-      "surreal_comment": "One small step for a stickman. One giant leap for stick-kind.",
-      "background_effect_type": "moon_flyby"
+      "title": "The Moon",
+      "surreal_comment": "A desolate rock. Lower gravity means slower falls. Timing is key.",
+      "background_effect_type": "moon_surface"
     },
     {
       "altitude": 1.496e11,
-      "title": "1 AU — Earth-Sun Distance",
-      "surreal_comment": "You just passed the Sun. It's hot. You're a line drawing. You're fine.",
-      "background_effect_type": "solar_glow"
+      "title": "1 AU — Sun Distance",
+      "surreal_comment": "It's hot. But in a vacuum, heat transfer is inefficient. You're fine.",
+      "background_effect_type": "solar_glare"
     },
     {
       "altitude": 7.78e11,
@@ -68,9 +98,15 @@
     },
     {
       "altitude": 1.896e13,
-      "title": "127 AU — Voyager 1 Distance",
+      "title": "127 AU — Voyager 1",
       "surreal_comment": "Voyager 1 took 45 years to get here. You got here by bouncing. Science is beautiful.",
       "background_effect_type": "deep_space"
+    },
+    {
+      "altitude": 9.461e15,
+      "title": "1 Light Year",
+      "surreal_comment": "The concept of 'distance' starts to lose meaning. Time dilation active.",
+      "background_effect_type": "star_streaks"
     },
     {
       "altitude": 4.014e16,
@@ -92,13 +128,13 @@
     },
     {
       "altitude": 2.366e22,
-      "title": "2.5 Million Light Years — Andromeda Galaxy",
-      "surreal_comment": "The nearest major galaxy. In 4.5 billion years it will collide with ours. You're just passing through.",
-      "background_effect_type": "galaxy_flyby"
+      "title": "2.5 Million Light Years — Andromeda",
+      "surreal_comment": "A trillion stars. None of them know you exist.",
+      "background_effect_type": "galaxy_spiral"
     },
     {
       "altitude": 4.893e24,
-      "title": "517 Million Light Years — Laniakea Supercluster Edge",
+      "title": "517 Million Light Years — Laniakea Edge",
       "surreal_comment": "Our supercluster's boundary. Beyond here, you are gravitationally nobody.",
       "background_effect_type": "cosmic_web"
     },
@@ -110,9 +146,9 @@
     },
     {
       "altitude": 1.305e26,
-      "title": "13.8 Billion Light Years — The Event Horizon",
-      "surreal_comment": "You've reached the edge of the observable universe. Beyond this, light hasn't had time to reach us since the Big Bang. You're standing at the boundary of knowledge itself. There is nothing more to see. There never was. The universe was the trampoline all along.",
-      "background_effect_type": "event_horizon"
+      "title": "Event Horizon",
+      "surreal_comment": "The edge of the observable universe. There is nothing beyond. Jump anyway.",
+      "background_effect_type": "cmb_noise"
     }
   ]
 }

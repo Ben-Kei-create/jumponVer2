@@ -148,24 +148,30 @@ struct GameCanvas: View {
     private func drawStickman(context: GraphicsContext, size: CGSize, phase: WorldPhase) {
         let strokeColor = Color(white: phase.strokeWhiteness)
 
-        // Stickman position on screen
-        // When on trampoline: at trampoline level
-        // When in air: centered vertically (camera follows)
+        // COORDINATE SYSTEM NOTE:
+        // Physics: y-axis points UP (altitude increases upward, velocity > 0 = rising)
+        // Canvas:  y-axis points DOWN (0,0 is top-left, y increases downward)
+        // Therefore: screenVelocity = -physicsVelocity for visual effects
         let trampolineY = trampolineBaseY(size: size)
         let depression = CGFloat(state.trampolineDepression) * 30
 
         let bodyY: CGFloat
         if state.isOnTrampoline {
-            bodyY = trampolineY + depression - 40 // Above trampoline surface
+            // On trampoline: stickman sinks WITH the depression (canvas Y increases downward)
+            bodyY = trampolineY + depression - 40
         } else {
-            // Camera follows stickman — stickman stays near center
-            bodyY = size.height * 0.4
+            // In air: camera follows — stickman stays near center-upper screen
+            // Slight vertical offset based on velocity direction for "feel"
+            let velocityOffset = CGFloat(-state.velocity / 500.0).clamped(to: -20...20)
+            bodyY = size.height * 0.4 + velocityOffset
         }
 
         let centerX = size.width / 2
 
         // Velocity-based limb offset (procedural flailing)
-        let velocityNorm = CGFloat(state.velocity / 100.0) // Normalize
+        // Physics velocity > 0 means rising; on screen, limbs should trail downward (positive canvas Y)
+        let screenVelocity = -state.velocity // Invert for canvas coordinates
+        let velocityNorm = CGFloat(screenVelocity / 100.0)
         let limbSwing = sin(CGFloat(state.altitude) * 0.1) * min(abs(velocityNorm), 15)
 
         // Check for aerodynamic head mutation
@@ -227,17 +233,21 @@ struct GameCanvas: View {
         context.stroke(legsPath, with: .color(strokeColor), lineWidth: 2)
 
         // Velocity trail (when moving fast)
+        // Trail appears BEHIND the stickman (opposite to direction of travel)
+        // Rising (physics velocity > 0) → trail below (canvas Y+) → trailSign = +1
+        // Falling (physics velocity < 0) → trail above (canvas Y-) → trailSign = -1
         if abs(state.velocity) > 50 {
             let trailLength = min(abs(velocityNorm) * 2, 100)
-            let trailDirection: CGFloat = state.velocity > 0 ? 1 : -1
+            let trailSign: CGFloat = state.velocity > 0 ? 1 : -1 // +1 = trail below (rising)
 
             for i in 0..<5 {
-                let offset = CGFloat(i) * trailLength / 5.0 * trailDirection
+                let offset = CGFloat(i) * trailLength / 5.0 * trailSign
                 let opacity = 1.0 - Double(i) / 5.0
+                let anchorY = state.velocity > 0 ? bodyY + 45 : bodyY - 35
                 var trailDot = Path()
                 trailDot.addEllipse(in: CGRect(
                     x: centerX - 1,
-                    y: bodyY + offset + (trailDirection > 0 ? 20 : -35),
+                    y: anchorY + offset,
                     width: 2, height: 2
                 ))
                 context.fill(trailDot, with: .color(strokeColor.opacity(opacity * 0.3)))
@@ -360,6 +370,14 @@ struct ScreenShakeModifier: ViewModifier {
             x: intensity > 0 ? CGFloat.random(in: -intensity * 10...intensity * 10) : 0,
             y: intensity > 0 ? CGFloat.random(in: -intensity * 10...intensity * 10) : 0
         )
+    }
+}
+
+// MARK: - CGFloat Clamping
+
+extension CGFloat {
+    func clamped(to range: ClosedRange<CGFloat>) -> CGFloat {
+        min(max(self, range.lowerBound), range.upperBound)
     }
 }
 
