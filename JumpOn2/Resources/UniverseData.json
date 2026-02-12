@@ -1,0 +1,118 @@
+{
+  "milestones": [
+    {
+      "altitude": 10,
+      "title": "10 Meters",
+      "surreal_comment": "A three-story building. You've achieved what an elevator does without trying.",
+      "background_effect_type": "none"
+    },
+    {
+      "altitude": 100,
+      "title": "100 Meters",
+      "surreal_comment": "The Statue of Liberty looks up at you. She's not impressed.",
+      "background_effect_type": "none"
+    },
+    {
+      "altitude": 1000,
+      "title": "1 Kilometer",
+      "surreal_comment": "Burj Khalifa height. Built by 12,000 workers. You did it with one trampoline.",
+      "background_effect_type": "wind_lines"
+    },
+    {
+      "altitude": 10000,
+      "title": "10 Kilometers",
+      "surreal_comment": "Cruising altitude. The air is thin. You don't have lungs, so it's fine.",
+      "background_effect_type": "wind_lines"
+    },
+    {
+      "altitude": 39000,
+      "title": "39 Kilometers",
+      "surreal_comment": "Felix Baumgartner jumped from here. He had a parachute. You have nothing. Respect.",
+      "background_effect_type": "sky_darkening"
+    },
+    {
+      "altitude": 100000,
+      "title": "100 Kilometers — Kármán Line",
+      "surreal_comment": "Congratulations. You are officially in space. No one can hear you bounce.",
+      "background_effect_type": "stars_appear"
+    },
+    {
+      "altitude": 408000,
+      "title": "408 Kilometers — ISS Orbit",
+      "surreal_comment": "Astronauts wave at you from the window. They seem concerned.",
+      "background_effect_type": "stars_appear"
+    },
+    {
+      "altitude": 384400000,
+      "title": "384,400 Kilometers — The Moon",
+      "surreal_comment": "One small step for a stickman. One giant leap for stick-kind.",
+      "background_effect_type": "moon_flyby"
+    },
+    {
+      "altitude": 1.496e11,
+      "title": "1 AU — Earth-Sun Distance",
+      "surreal_comment": "You just passed the Sun. It's hot. You're a line drawing. You're fine.",
+      "background_effect_type": "solar_glow"
+    },
+    {
+      "altitude": 7.78e11,
+      "title": "5.2 AU — Jupiter Orbit",
+      "surreal_comment": "Jupiter's gravity tugs at you. You're a stickman. It gives up.",
+      "background_effect_type": "gas_giant"
+    },
+    {
+      "altitude": 4.495e12,
+      "title": "30 AU — Neptune Orbit",
+      "surreal_comment": "The last planet. Everything beyond this is just... cold math.",
+      "background_effect_type": "deep_space"
+    },
+    {
+      "altitude": 1.896e13,
+      "title": "127 AU — Voyager 1 Distance",
+      "surreal_comment": "Voyager 1 took 45 years to get here. You got here by bouncing. Science is beautiful.",
+      "background_effect_type": "deep_space"
+    },
+    {
+      "altitude": 4.014e16,
+      "title": "4.24 Light Years — Proxima Centauri",
+      "surreal_comment": "The nearest star. It took light 4.24 years. It took you... less. Somehow.",
+      "background_effect_type": "starfield_dense"
+    },
+    {
+      "altitude": 2.46e20,
+      "title": "26,000 Light Years — Galactic Center",
+      "surreal_comment": "The supermassive black hole Sagittarius A* is here. It weighs 4 million suns. You weigh 70kg. Don't make eye contact.",
+      "background_effect_type": "galactic_core"
+    },
+    {
+      "altitude": 9.461e20,
+      "title": "100,000 Light Years — Edge of Milky Way",
+      "surreal_comment": "You've left the galaxy. Look back. That was home. It looks so small.",
+      "background_effect_type": "galaxy_receding"
+    },
+    {
+      "altitude": 2.366e22,
+      "title": "2.5 Million Light Years — Andromeda Galaxy",
+      "surreal_comment": "The nearest major galaxy. In 4.5 billion years it will collide with ours. You're just passing through.",
+      "background_effect_type": "galaxy_flyby"
+    },
+    {
+      "altitude": 4.893e24,
+      "title": "517 Million Light Years — Laniakea Supercluster Edge",
+      "surreal_comment": "Our supercluster's boundary. Beyond here, you are gravitationally nobody.",
+      "background_effect_type": "cosmic_web"
+    },
+    {
+      "altitude": 4.4e25,
+      "title": "4.6 Billion Light Years — Halfway",
+      "surreal_comment": "Half the observable universe behind you. Half ahead. Time dilation is making your thoughts stretch like taffy.",
+      "background_effect_type": "time_distortion"
+    },
+    {
+      "altitude": 1.305e26,
+      "title": "13.8 Billion Light Years — The Event Horizon",
+      "surreal_comment": "You've reached the edge of the observable universe. Beyond this, light hasn't had time to reach us since the Big Bang. You're standing at the boundary of knowledge itself. There is nothing more to see. There never was. The universe was the trampoline all along.",
+      "background_effect_type": "event_horizon"
+    }
+  ]
+}

@@ -1,0 +1,382 @@
+// GameCanvas.swift
+// JumpOn 2: Event Horizon
+//
+// All rendering via SwiftUI Canvas. No SpriteKit. No images.
+// Everything is math, lines, and existential dread.
+// The stickman is drawn procedurally. Its limbs flail based on velocity.
+// The trampoline bends with Bézier curves driven by spring physics.
+
+import SwiftUI
+
+// MARK: - GameCanvas
+
+struct GameCanvas: View {
+    @EnvironmentObject var state: GameState
+
+    var body: some View {
+        Canvas { context, size in
+            let phase = state.currentPhase
+
+            // Background
+            drawBackground(context: context, size: size, phase: phase)
+
+            // Stars (visible in space and beyond)
+            if phase != .ground && phase != .atmosphere {
+                drawStars(context: context, size: size, phase: phase)
+            }
+
+            // Ground line (only visible at low altitudes)
+            if state.altitude < 1000 {
+                drawGround(context: context, size: size, phase: phase)
+            }
+
+            // Trampoline
+            drawTrampoline(context: context, size: size, phase: phase)
+
+            // Stickman
+            drawStickman(context: context, size: size, phase: phase)
+
+            // Altitude indicator line (left side)
+            drawAltitudeBar(context: context, size: size)
+
+            // Phase indicator particles
+            if phase == .eventHorizon {
+                drawEventHorizonEffect(context: context, size: size)
+            }
+        }
+        .modifier(ScreenShakeModifier(intensity: state.screenShakeIntensity))
+        .colorInvert(state.invertColors)
+    }
+
+    // MARK: - Background
+
+    private func drawBackground(context: GraphicsContext, size: CGSize, phase: WorldPhase) {
+        let whiteness = phase.backgroundWhiteness
+        let color = Color(white: whiteness)
+        context.fill(
+            Path(CGRect(origin: .zero, size: size)),
+            with: .color(color)
+        )
+    }
+
+    // MARK: - Stars
+
+    private func drawStars(context: GraphicsContext, size: CGSize, phase: WorldPhase) {
+        // Deterministic star positions based on a seed
+        let starCount = min(Int(50 + state.altitude / 1e12), 200)
+        var rng = SeededRandomNumberGenerator(seed: 42)
+
+        let strokeColor = Color(white: phase.strokeWhiteness)
+
+        for _ in 0..<starCount {
+            let x = CGFloat.random(in: 0..<size.width, using: &rng)
+            let y = CGFloat.random(in: 0..<size.height, using: &rng)
+            let radius = CGFloat.random(in: 0.5...2.0, using: &rng)
+
+            var starPath = Path()
+            starPath.addEllipse(in: CGRect(
+                x: x - radius, y: y - radius,
+                width: radius * 2, height: radius * 2
+            ))
+            context.fill(starPath, with: .color(strokeColor.opacity(0.6)))
+        }
+    }
+
+    // MARK: - Ground
+
+    private func drawGround(context: GraphicsContext, size: CGSize, phase: WorldPhase) {
+        let groundY = trampolineBaseY(size: size) + 5
+        let strokeColor = Color(white: phase.strokeWhiteness)
+
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: groundY))
+        path.addLine(to: CGPoint(x: size.width, y: groundY))
+        context.stroke(path, with: .color(strokeColor.opacity(0.3)), lineWidth: 1)
+    }
+
+    // MARK: - Trampoline
+
+    private func drawTrampoline(context: GraphicsContext, size: CGSize, phase: WorldPhase) {
+        let baseY = trampolineBaseY(size: size)
+        let trampolineWidth: CGFloat = size.width * 0.4
+        let startX = (size.width - trampolineWidth) / 2
+        let endX = startX + trampolineWidth
+
+        let strokeColor = Color(white: phase.strokeWhiteness)
+        let depression = CGFloat(state.trampolineDepression) * 30 // Scale for screen
+
+        // Trampoline surface (Bézier curve)
+        var surfacePath = Path()
+        surfacePath.move(to: CGPoint(x: startX, y: baseY))
+        surfacePath.addQuadCurve(
+            to: CGPoint(x: endX, y: baseY),
+            control: CGPoint(x: size.width / 2, y: baseY + depression)
+        )
+
+        let lineWidth: CGFloat = state.isOnTrampoline ? 3.0 : 2.0
+        context.stroke(surfacePath, with: .color(strokeColor), lineWidth: lineWidth)
+
+        // Trampoline legs
+        var legsPath = Path()
+        // Left leg
+        legsPath.move(to: CGPoint(x: startX, y: baseY))
+        legsPath.addLine(to: CGPoint(x: startX + 10, y: baseY + 30))
+        // Right leg
+        legsPath.move(to: CGPoint(x: endX, y: baseY))
+        legsPath.addLine(to: CGPoint(x: endX - 10, y: baseY + 30))
+
+        context.stroke(legsPath, with: .color(strokeColor.opacity(0.5)), lineWidth: 1.5)
+
+        // Tension indicator (glow when near perfect tap)
+        if state.trampolineTension > 0.8 {
+            let glowOpacity = (state.trampolineTension - 0.8) * 5.0 // 0 to 1 in the last 20%
+            var glowPath = Path()
+            glowPath.addQuadCurve(
+                to: CGPoint(x: endX, y: baseY),
+                control: CGPoint(x: size.width / 2, y: baseY + depression)
+            )
+            context.stroke(
+                surfacePath,
+                with: .color(.red.opacity(glowOpacity)),
+                lineWidth: 4.0
+            )
+        }
+    }
+
+    // MARK: - Stickman
+
+    private func drawStickman(context: GraphicsContext, size: CGSize, phase: WorldPhase) {
+        let strokeColor = Color(white: phase.strokeWhiteness)
+
+        // Stickman position on screen
+        // When on trampoline: at trampoline level
+        // When in air: centered vertically (camera follows)
+        let trampolineY = trampolineBaseY(size: size)
+        let depression = CGFloat(state.trampolineDepression) * 30
+
+        let bodyY: CGFloat
+        if state.isOnTrampoline {
+            bodyY = trampolineY + depression - 40 // Above trampoline surface
+        } else {
+            // Camera follows stickman — stickman stays near center
+            bodyY = size.height * 0.4
+        }
+
+        let centerX = size.width / 2
+
+        // Velocity-based limb offset (procedural flailing)
+        let velocityNorm = CGFloat(state.velocity / 100.0) // Normalize
+        let limbSwing = sin(CGFloat(state.altitude) * 0.1) * min(abs(velocityNorm), 15)
+
+        // Check for aerodynamic head mutation
+        let hasAeroHead = state.activeMutations.contains { $0.id == "aerodynamic_head" }
+
+        // Head
+        var headPath = Path()
+        if hasAeroHead {
+            // Cone-shaped head (aerodynamic mutation)
+            headPath.move(to: CGPoint(x: centerX, y: bodyY - 35))
+            headPath.addLine(to: CGPoint(x: centerX - 8, y: bodyY - 15))
+            headPath.addLine(to: CGPoint(x: centerX + 8, y: bodyY - 15))
+            headPath.closeSubpath()
+        } else {
+            // Normal circle head
+            headPath.addEllipse(in: CGRect(
+                x: centerX - 10, y: bodyY - 35,
+                width: 20, height: 20
+            ))
+        }
+        context.stroke(headPath, with: .color(strokeColor), lineWidth: 2)
+
+        // Spine
+        var spinePath = Path()
+        spinePath.move(to: CGPoint(x: centerX, y: bodyY - 15))
+        spinePath.addLine(to: CGPoint(x: centerX, y: bodyY + 20))
+        context.stroke(spinePath, with: .color(strokeColor), lineWidth: 2)
+
+        // Arms (flail based on velocity)
+        var armsPath = Path()
+        // Left arm
+        armsPath.move(to: CGPoint(x: centerX, y: bodyY - 5))
+        armsPath.addLine(to: CGPoint(
+            x: centerX - 20 - limbSwing,
+            y: bodyY + 5 + abs(limbSwing) * 0.5
+        ))
+        // Right arm
+        armsPath.move(to: CGPoint(x: centerX, y: bodyY - 5))
+        armsPath.addLine(to: CGPoint(
+            x: centerX + 20 + limbSwing,
+            y: bodyY + 5 + abs(limbSwing) * 0.5
+        ))
+        context.stroke(armsPath, with: .color(strokeColor), lineWidth: 2)
+
+        // Legs (also flail)
+        var legsPath = Path()
+        // Left leg
+        legsPath.move(to: CGPoint(x: centerX, y: bodyY + 20))
+        legsPath.addLine(to: CGPoint(
+            x: centerX - 15 + limbSwing * 0.5,
+            y: bodyY + 45
+        ))
+        // Right leg
+        legsPath.move(to: CGPoint(x: centerX, y: bodyY + 20))
+        legsPath.addLine(to: CGPoint(
+            x: centerX + 15 - limbSwing * 0.5,
+            y: bodyY + 45
+        ))
+        context.stroke(legsPath, with: .color(strokeColor), lineWidth: 2)
+
+        // Velocity trail (when moving fast)
+        if abs(state.velocity) > 50 {
+            let trailLength = min(abs(velocityNorm) * 2, 100)
+            let trailDirection: CGFloat = state.velocity > 0 ? 1 : -1
+
+            for i in 0..<5 {
+                let offset = CGFloat(i) * trailLength / 5.0 * trailDirection
+                let opacity = 1.0 - Double(i) / 5.0
+                var trailDot = Path()
+                trailDot.addEllipse(in: CGRect(
+                    x: centerX - 1,
+                    y: bodyY + offset + (trailDirection > 0 ? 20 : -35),
+                    width: 2, height: 2
+                ))
+                context.fill(trailDot, with: .color(strokeColor.opacity(opacity * 0.3)))
+            }
+        }
+    }
+
+    // MARK: - Altitude Bar
+
+    private func drawAltitudeBar(context: GraphicsContext, size: CGSize) {
+        let barX: CGFloat = 15
+        let barTop: CGFloat = 60
+        let barBottom: CGFloat = size.height - 60
+        let barHeight = barBottom - barTop
+
+        let phase = state.currentPhase
+        let strokeColor = Color(white: phase.strokeWhiteness)
+
+        // Bar track
+        var trackPath = Path()
+        trackPath.move(to: CGPoint(x: barX, y: barTop))
+        trackPath.addLine(to: CGPoint(x: barX, y: barBottom))
+        context.stroke(trackPath, with: .color(strokeColor.opacity(0.2)), lineWidth: 1)
+
+        // Current position
+        let scaler = LogarithmicScaler(screenMin: 0.0, screenMax: 1.0)
+        let normalizedAlt = scaler.normalize(max(state.altitude, 1))
+        let dotY = barBottom - (normalizedAlt * barHeight)
+
+        var dotPath = Path()
+        dotPath.addEllipse(in: CGRect(x: barX - 3, y: dotY - 3, width: 6, height: 6))
+        context.fill(dotPath, with: .color(strokeColor))
+
+        // Phase markers
+        let phaseAltitudes: [(Double, String)] = [
+            (100_000, "K"),     // Kármán line
+            (3.844e8, "M"),     // Moon
+            (1.496e11, "S"),    // Sun
+            (4.014e16, "★"),    // Proxima Centauri
+            (9.461e20, "G"),    // Galaxy edge
+            (1.305e26, "∞")     // Event Horizon
+        ]
+
+        for (alt, label) in phaseAltitudes {
+            let y = barBottom - (scaler.normalize(alt) * barHeight)
+            var tickPath = Path()
+            tickPath.move(to: CGPoint(x: barX - 5, y: y))
+            tickPath.addLine(to: CGPoint(x: barX + 5, y: y))
+            context.stroke(tickPath, with: .color(strokeColor.opacity(0.4)), lineWidth: 1)
+
+            context.draw(
+                Text(label).font(.system(size: 8, weight: .light, design: .monospaced))
+                    .foregroundColor(Color(white: phase.strokeWhiteness)),
+                at: CGPoint(x: barX + 14, y: y)
+            )
+        }
+    }
+
+    // MARK: - Event Horizon Effect
+
+    private func drawEventHorizonEffect(context: GraphicsContext, size: CGSize) {
+        // Concentric rings collapsing inward — visual representation of spacetime curvature
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let maxRadius = max(size.width, size.height) * 0.6
+
+        for i in 0..<10 {
+            let progress = Double(i) / 10.0
+            let radius = maxRadius * (1.0 - progress)
+            let opacity = progress * 0.3
+
+            var ringPath = Path()
+            ringPath.addEllipse(in: CGRect(
+                x: center.x - radius,
+                y: center.y - radius,
+                width: radius * 2,
+                height: radius * 2
+            ))
+            context.stroke(
+                ringPath,
+                with: .color(.white.opacity(opacity)),
+                lineWidth: 0.5
+            )
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func trampolineBaseY(size: CGSize) -> CGFloat {
+        size.height * 0.75
+    }
+}
+
+// MARK: - Color Invert Modifier
+
+extension View {
+    func colorInvert(_ active: Bool) -> some View {
+        modifier(ConditionalColorInvert(active: active))
+    }
+}
+
+struct ConditionalColorInvert: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.colorInvert()
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - Screen Shake
+
+struct ScreenShakeModifier: ViewModifier {
+    let intensity: Double
+
+    func body(content: Content) -> some View {
+        content.offset(
+            x: intensity > 0 ? CGFloat.random(in: -intensity * 10...intensity * 10) : 0,
+            y: intensity > 0 ? CGFloat.random(in: -intensity * 10...intensity * 10) : 0
+        )
+    }
+}
+
+// MARK: - Seeded RNG (for deterministic star positions)
+
+struct SeededRandomNumberGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        // xorshift64
+        state ^= state << 13
+        state ^= state >> 7
+        state ^= state << 17
+        return state
+    }
+}
