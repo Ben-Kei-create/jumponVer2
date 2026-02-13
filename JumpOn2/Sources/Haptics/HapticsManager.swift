@@ -206,6 +206,91 @@ final class HapticsManager {
         } catch {}
     }
 
+    // MARK: - Doppler Wind (Velocity-Dependent Pitch)
+
+    /// Simulates the Doppler effect through haptics.
+    /// Low velocity: slow, low-frequency pulses (wind whoosh).
+    /// High velocity: rapid, sharp pulses (screaming through spacetime).
+    /// Near light speed: silence (no medium to carry vibration in vacuum).
+    func playDopplerWind(speedRatio: Float) {
+        guard isEngineReady, let engine = engine else { return }
+        guard speedRatio < 0.95 else { return } // Near c: eerie silence. Vacuum wins.
+
+        let clampedRatio = min(max(speedRatio, 0.0), 0.95)
+
+        // Sharpness increases with speed (low rumble → high whine)
+        let sharpness = clampedRatio * 0.8
+        // Intensity peaks at ~0.7c then fades (Doppler redshift into inaudibility)
+        let intensity: Float = clampedRatio < 0.7
+            ? clampedRatio * 0.6
+            : (1.0 - clampedRatio) * 2.0 * 0.6
+        // Duration shortens with speed (pulses get faster)
+        let duration: Double = Double(0.08 - clampedRatio * 0.06)
+
+        do {
+            let event = CHHapticEvent(
+                eventType: .hapticContinuous,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness)
+                ],
+                relativeTime: 0,
+                duration: duration
+            )
+            let pattern = try CHHapticPattern(events: [event], parameters: [])
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+        } catch {
+            // The void doesn't vibrate. Neither does a failed haptic engine.
+        }
+    }
+
+    // MARK: - Spaghettification Warning
+
+    /// A deeply unsettling low-frequency pulse when tidal forces begin stretching.
+    /// Fires once at onset (0.5c). The stickman should feel this in its bones.
+    /// (It doesn't have bones. It's a line. The user has bones though.)
+    func playSpaghettificationOnset() {
+        guard isEngineReady, let engine = engine else { return }
+
+        do {
+            let events: [CHHapticEvent] = [
+                // Deep bass throb
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.9),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.05)
+                    ],
+                    relativeTime: 0,
+                    duration: 0.4
+                ),
+                // Sharp crack (the moment of no return)
+                CHHapticEvent(
+                    eventType: .hapticTransient,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.9)
+                    ],
+                    relativeTime: 0.2
+                ),
+                // Eerie fade
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.3),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.02)
+                    ],
+                    relativeTime: 0.4,
+                    duration: 0.3
+                )
+            ]
+            let pattern = try CHHapticPattern(events: events, parameters: [])
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+        } catch {}
+    }
+
     // MARK: - Stop
 
     func stopAll() {

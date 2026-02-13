@@ -174,83 +174,148 @@ struct GameCanvas: View {
         let velocityNorm = CGFloat(screenVelocity / 100.0)
         let limbSwing = sin(CGFloat(state.altitude) * 0.1) * min(abs(velocityNorm), 15)
 
+        // === SPAGHETTIFICATION ===
+        // As velocity approaches c, tidal forces stretch the stickman vertically.
+        // This is physically correct (gravitational tidal stretching near compact objects)
+        // and visually hilarious (棒人間がビヨーンと伸びる).
+        let c = PhysicsConstants.speedOfLight
+        let speedRatio = min(abs(state.velocity) / c, 0.9999)
+        let onsetThreshold = PhysicsConstants.spaghettificationOnset
+        let stretchFactor: CGFloat
+        if speedRatio > onsetThreshold {
+            // Quadratic ramp from 1.0 to maxStretch
+            let normalized = (speedRatio - onsetThreshold) / (1.0 - onsetThreshold)
+            stretchFactor = CGFloat(1.0 + normalized * normalized * (PhysicsConstants.spaghettificationMaxStretch - 1.0))
+        } else {
+            stretchFactor = 1.0
+        }
+
+        // Horizontal squeeze (conservation of volume — as it stretches, it narrows)
+        let squeezeFactor: CGFloat = 1.0 / sqrt(stretchFactor)
+
+        // === RELATIVISTIC REDSHIFT ===
+        // Color shifts from stroke color → red → deep red as speed increases
+        let stickmanColor: Color
+        if speedRatio > 0.5 {
+            let redIntensity = (speedRatio - 0.5) / 0.5 // 0→1 over 0.5c to 1.0c
+            stickmanColor = Color(
+                red: Double(phase.strokeWhiteness) + redIntensity * (1.0 - Double(phase.strokeWhiteness)),
+                green: Double(phase.strokeWhiteness) * (1.0 - redIntensity * 0.8),
+                blue: Double(phase.strokeWhiteness) * (1.0 - redIntensity * 0.9)
+            )
+        } else {
+            stickmanColor = strokeColor
+        }
+
         // Check for aerodynamic head mutation
         let hasAeroHead = state.activeMutations.contains { $0.id == "aerodynamic_head" }
+
+        // Spaghettified body dimensions
+        let headSize: CGFloat = 20 * squeezeFactor
+        let headHeight: CGFloat = 20 * stretchFactor
+        let headY = bodyY - 15 * stretchFactor - headHeight
+        let neckY = bodyY - 15 * stretchFactor
+        let hipY = bodyY + 20 * stretchFactor
+        let shoulderY = bodyY - 5 * stretchFactor
+        let armLength: CGFloat = 20 * squeezeFactor
+        let legSpread: CGFloat = 15 * squeezeFactor
+        let legLength: CGFloat = 25 * stretchFactor
 
         // Head
         var headPath = Path()
         if hasAeroHead {
-            // Cone-shaped head (aerodynamic mutation)
-            headPath.move(to: CGPoint(x: centerX, y: bodyY - 35))
-            headPath.addLine(to: CGPoint(x: centerX - 8, y: bodyY - 15))
-            headPath.addLine(to: CGPoint(x: centerX + 8, y: bodyY - 15))
+            // Cone-shaped head (aerodynamic mutation) — also stretches
+            headPath.move(to: CGPoint(x: centerX, y: headY))
+            headPath.addLine(to: CGPoint(x: centerX - 8 * squeezeFactor, y: neckY))
+            headPath.addLine(to: CGPoint(x: centerX + 8 * squeezeFactor, y: neckY))
             headPath.closeSubpath()
         } else {
-            // Normal circle head
+            // Head ellipse (stretches vertically with spaghettification)
             headPath.addEllipse(in: CGRect(
-                x: centerX - 10, y: bodyY - 35,
-                width: 20, height: 20
+                x: centerX - headSize / 2, y: headY,
+                width: headSize, height: headHeight
             ))
         }
-        context.stroke(headPath, with: .color(strokeColor), lineWidth: 2)
+        context.stroke(headPath, with: .color(stickmanColor), lineWidth: 2)
 
         // Spine
         var spinePath = Path()
-        spinePath.move(to: CGPoint(x: centerX, y: bodyY - 15))
-        spinePath.addLine(to: CGPoint(x: centerX, y: bodyY + 20))
-        context.stroke(spinePath, with: .color(strokeColor), lineWidth: 2)
+        spinePath.move(to: CGPoint(x: centerX, y: neckY))
+        spinePath.addLine(to: CGPoint(x: centerX, y: hipY))
+        context.stroke(spinePath, with: .color(stickmanColor), lineWidth: 2)
 
-        // Arms (flail based on velocity)
+        // Arms (flail based on velocity, squeezed horizontally)
         var armsPath = Path()
         // Left arm
-        armsPath.move(to: CGPoint(x: centerX, y: bodyY - 5))
+        armsPath.move(to: CGPoint(x: centerX, y: shoulderY))
         armsPath.addLine(to: CGPoint(
-            x: centerX - 20 - limbSwing,
-            y: bodyY + 5 + abs(limbSwing) * 0.5
+            x: centerX - armLength - limbSwing * squeezeFactor,
+            y: shoulderY + 10 * stretchFactor + abs(limbSwing) * 0.5
         ))
         // Right arm
-        armsPath.move(to: CGPoint(x: centerX, y: bodyY - 5))
+        armsPath.move(to: CGPoint(x: centerX, y: shoulderY))
         armsPath.addLine(to: CGPoint(
-            x: centerX + 20 + limbSwing,
-            y: bodyY + 5 + abs(limbSwing) * 0.5
+            x: centerX + armLength + limbSwing * squeezeFactor,
+            y: shoulderY + 10 * stretchFactor + abs(limbSwing) * 0.5
         ))
-        context.stroke(armsPath, with: .color(strokeColor), lineWidth: 2)
+        context.stroke(armsPath, with: .color(stickmanColor), lineWidth: 2)
 
-        // Legs (also flail)
+        // Legs (also spaghettified)
         var legsPath = Path()
         // Left leg
-        legsPath.move(to: CGPoint(x: centerX, y: bodyY + 20))
+        legsPath.move(to: CGPoint(x: centerX, y: hipY))
         legsPath.addLine(to: CGPoint(
-            x: centerX - 15 + limbSwing * 0.5,
-            y: bodyY + 45
+            x: centerX - legSpread + limbSwing * 0.5 * squeezeFactor,
+            y: hipY + legLength
         ))
         // Right leg
-        legsPath.move(to: CGPoint(x: centerX, y: bodyY + 20))
+        legsPath.move(to: CGPoint(x: centerX, y: hipY))
         legsPath.addLine(to: CGPoint(
-            x: centerX + 15 - limbSwing * 0.5,
-            y: bodyY + 45
+            x: centerX + legSpread - limbSwing * 0.5 * squeezeFactor,
+            y: hipY + legLength
         ))
-        context.stroke(legsPath, with: .color(strokeColor), lineWidth: 2)
+        context.stroke(legsPath, with: .color(stickmanColor), lineWidth: 2)
+
+        // === GLITCH NOISE (>0.9c) ===
+        // Horizontal scan lines appear when approaching light speed
+        if speedRatio > 0.9 {
+            let glitchIntensity = (speedRatio - 0.9) / 0.1 // 0→1
+            let glitchCount = Int(glitchIntensity * 8) + 1
+            var rng = SeededRandomNumberGenerator(seed: UInt64(state.altitude * 100))
+
+            for _ in 0..<glitchCount {
+                let y = CGFloat.random(in: headY...hipY + legLength, using: &rng)
+                let xOffset = CGFloat.random(in: -30...30, using: &rng) * CGFloat(glitchIntensity)
+                var glitchLine = Path()
+                glitchLine.move(to: CGPoint(x: centerX + xOffset - 15, y: y))
+                glitchLine.addLine(to: CGPoint(x: centerX + xOffset + 15, y: y))
+                context.stroke(
+                    glitchLine,
+                    with: .color(.cyan.opacity(glitchIntensity * 0.7)),
+                    lineWidth: 1
+                )
+            }
+        }
 
         // Velocity trail (when moving fast)
         // Trail appears BEHIND the stickman (opposite to direction of travel)
         // Rising (physics velocity > 0) → trail below (canvas Y+) → trailSign = +1
         // Falling (physics velocity < 0) → trail above (canvas Y-) → trailSign = -1
         if abs(state.velocity) > 50 {
-            let trailLength = min(abs(velocityNorm) * 2, 100)
-            let trailSign: CGFloat = state.velocity > 0 ? 1 : -1 // +1 = trail below (rising)
+            let trailLength = min(abs(velocityNorm) * 2, 100) * stretchFactor
+            let trailSign: CGFloat = state.velocity > 0 ? 1 : -1
 
             for i in 0..<5 {
                 let offset = CGFloat(i) * trailLength / 5.0 * trailSign
                 let opacity = 1.0 - Double(i) / 5.0
-                let anchorY = state.velocity > 0 ? bodyY + 45 : bodyY - 35
+                let anchorY = state.velocity > 0 ? hipY + legLength : headY
                 var trailDot = Path()
                 trailDot.addEllipse(in: CGRect(
                     x: centerX - 1,
                     y: anchorY + offset,
                     width: 2, height: 2
                 ))
-                context.fill(trailDot, with: .color(strokeColor.opacity(opacity * 0.3)))
+                context.fill(trailDot, with: .color(stickmanColor.opacity(opacity * 0.3)))
             }
         }
     }

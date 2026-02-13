@@ -329,25 +329,181 @@ struct PauseOverlay: View {
     }
 }
 
-// MARK: - Game Over (Placeholder — stickmen don't die)
+// MARK: - Death Certificate (Shareable Game Over)
 
 struct GameOverView: View {
     @EnvironmentObject var state: GameState
+    @State private var showShareSheet = false
 
     var body: some View {
         ZStack {
             Color.white.ignoresSafeArea()
-            VStack(spacing: 20) {
-                Text("IMPOSSIBLE")
-                    .font(.system(size: 24, weight: .ultraLight, design: .monospaced))
-                Text("Stickmen are immortal. This screen is a bug.")
-                    .font(.system(size: 11, weight: .light, design: .monospaced))
-                    .foregroundColor(.gray)
-                Button("RETURN") { state.dispatch(.reset) }
+
+            VStack(spacing: 0) {
+                Spacer().frame(height: 80)
+
+                // Death certificate card
+                deathCertificateCard
+                    .padding(.horizontal, 30)
+
+                Spacer().frame(height: 30)
+
+                // Share button
+                Button(action: { showShareSheet = true }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 14))
+                        Text("SHARE DEATH CERTIFICATE")
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .tracking(2)
+                    }
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 2)
+                            .stroke(Color.black, lineWidth: 1)
+                    )
+                }
+
+                Spacer().frame(height: 16)
+
+                Button("TRY AGAIN") { state.dispatch(.reset) }
                     .font(.system(size: 14, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
+
+                Spacer()
             }
         }
+        .sheet(isPresented: $showShareSheet) {
+            ShareSheet(items: [deathCertificateText])
+        }
     }
+
+    // The certificate itself
+    private var deathCertificateCard: some View {
+        VStack(spacing: 16) {
+            // Header
+            Text("DEATH CERTIFICATE")
+                .font(.system(size: 18, weight: .ultraLight, design: .monospaced))
+                .tracking(6)
+
+            Rectangle()
+                .fill(Color.black)
+                .frame(height: 0.5)
+                .padding(.horizontal, 20)
+
+            // Patient info
+            VStack(spacing: 8) {
+                certificateRow(label: "PATIENT", value: "Stickman (70kg)")
+                certificateRow(label: "SPECIES", value: "Line Drawing")
+                certificateRow(label: "ALTITUDE", value: state.altitudeDisplay)
+                certificateRow(label: "VELOCITY", value: state.velocityDisplay)
+                certificateRow(label: "PHASE", value: state.phaseDisplay)
+            }
+
+            Rectangle()
+                .fill(Color.black.opacity(0.3))
+                .frame(height: 0.5)
+                .padding(.horizontal, 20)
+
+            // Cause of death
+            VStack(spacing: 6) {
+                Text("CAUSE OF DEATH")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .tracking(3)
+                    .foregroundColor(.gray)
+
+                Text(causeOfDeath)
+                    .font(.system(size: 13, weight: .light, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+            }
+
+            Rectangle()
+                .fill(Color.black.opacity(0.3))
+                .frame(height: 0.5)
+                .padding(.horizontal, 20)
+
+            // Stats
+            VStack(spacing: 4) {
+                certificateRow(label: "JUMPS", value: "\(state.stats.totalJumps)")
+                certificateRow(label: "PERFECT", value: "\(state.stats.perfectJumps)")
+                certificateRow(label: "LORENTZ", value: String(format: "γ = %.3f", state.lorentzFactor))
+            }
+
+            Spacer().frame(height: 8)
+
+            // Footer
+            Text("JumpOn 2: Event Horizon")
+                .font(.system(size: 8, weight: .light, design: .monospaced))
+                .foregroundColor(.gray.opacity(0.5))
+        }
+        .padding(.vertical, 24)
+        .padding(.horizontal, 16)
+        .overlay(
+            RoundedRectangle(cornerRadius: 4)
+                .stroke(Color.black, lineWidth: 1)
+        )
+    }
+
+    private func certificateRow(label: String, value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .tracking(2)
+                .foregroundColor(.gray)
+            Spacer()
+            Text(value)
+                .font(.system(size: 11, weight: .light, design: .monospaced))
+        }
+        .padding(.horizontal, 20)
+    }
+
+    // Scientifically accurate cause of death based on altitude/phase
+    private var causeOfDeath: String {
+        let alt = state.altitude
+        let v = abs(state.velocity)
+        let c = PhysicsConstants.speedOfLight
+
+        if v > c * 0.9 {
+            return "Spaghettification due to tidal forces.\nVertical elongation exceeded structural integrity of line segments."
+        } else if alt > 1e20 {
+            return "Heat death of patience.\nThe void consumed all remaining motivation."
+        } else if alt > 1e11 {
+            return "Solar radiation exposure.\nUV index: undefined. SPF required: also undefined."
+        } else if alt > 100_000 {
+            return "Explosive decompression.\nInternal pressure: 1 atm. External: 0. Math is cruel."
+        } else if alt > 10_000 {
+            return "Hypoxia at \(state.altitudeDisplay).\nBrain requires oxygen. Stickmen lack brains. Death still occurred."
+        } else {
+            return "Impact with ground at \(state.velocityDisplay).\nNewton's third law remains undefeated."
+        }
+    }
+
+    private var deathCertificateText: String {
+        """
+        DEATH CERTIFICATE
+        Patient: Stickman (70kg)
+        Altitude: \(state.altitudeDisplay)
+        Velocity: \(state.velocityDisplay)
+        Cause: \(causeOfDeath.replacingOccurrences(of: "\n", with: " "))
+        Jumps: \(state.stats.totalJumps) | Perfect: \(state.stats.perfectJumps)
+        — JumpOn 2: Event Horizon
+        """
+    }
+}
+
+// MARK: - Share Sheet (UIKit Bridge)
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - Victory View

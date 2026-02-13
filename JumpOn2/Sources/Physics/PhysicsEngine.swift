@@ -33,6 +33,10 @@ enum PhysicsConstants {
     // Perfect tap window
     static let perfectTapWindowBase: Double = 0.15        // seconds at low altitude
     static let perfectTapWindowMin: Double = 0.02         // seconds at near-light-speed
+
+    // Spaghettification (tidal force stretching)
+    static let spaghettificationOnset: Double = 0.5       // Fraction of c where stretching begins
+    static let spaghettificationMaxStretch: Double = 12.0 // Maximum vertical stretch multiplier
 }
 
 // MARK: - Trampoline State

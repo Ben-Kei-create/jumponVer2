@@ -86,6 +86,11 @@ final class GameState: ObservableObject {
     // Haptics
     let haptics = HapticsManager()
 
+    // Spaghettification tracking (fire haptic once at onset)
+    private var hasFiredSpaghettificationHaptic: Bool = false
+    // Doppler wind frame counter (don't fire every frame)
+    private var dopplerFrameCounter: Int = 0
+
     init() {
         haptics.prepareEngine()
     }
@@ -179,6 +184,21 @@ final class GameState: ObservableObject {
             if Double.random(in: 0...1) < chance {
                 dispatch(.collectDarkMatter(amount: 1))
             }
+        }
+
+        // Doppler wind haptic (every 6th frame to avoid haptic saturation)
+        dopplerFrameCounter += 1
+        let speedRatio = Float(abs(frame.velocity) / PhysicsConstants.speedOfLight)
+        if dopplerFrameCounter % 6 == 0 && speedRatio > 0.05 && !frame.trampoline.isContact {
+            haptics.playDopplerWind(speedRatio: speedRatio)
+        }
+
+        // Spaghettification onset haptic (fires once when crossing 0.5c)
+        if speedRatio > Float(PhysicsConstants.spaghettificationOnset) && !hasFiredSpaghettificationHaptic {
+            hasFiredSpaghettificationHaptic = true
+            haptics.playSpaghettificationOnset()
+        } else if speedRatio < Float(PhysicsConstants.spaghettificationOnset) * 0.8 {
+            hasFiredSpaghettificationHaptic = false // Reset for next acceleration
         }
 
         // Victory check
