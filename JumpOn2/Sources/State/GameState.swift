@@ -30,13 +30,14 @@ enum GameAction {
     case closeLab
     case applyMutation(Mutation)
     case reset
+    case resetProgress
     case physicsUpdate(PhysicsFrame)
     case collectDarkMatter(amount: Int)
 }
 
 // MARK: - Statistics
 
-struct GameStats {
+struct GameStats: Codable, Equatable {
     var maxAltitude: Double = 0
     var totalJumps: Int = 0
     var perfectJumps: Int = 0
@@ -72,6 +73,9 @@ final class GameState: ObservableObject {
     @Published var stats = GameStats()
     @Published var activeMutations: [Mutation] = []
     @Published var tapWindow: Double = PhysicsConstants.perfectTapWindowBase
+    @Published var bestAltitude: Double = 0
+    @Published var bestAltitudeDisplay: String = "0 m"
+    @Published var progressEpoch: Int = 0
 
     // Display
     @Published var altitudeDisplay: String = "0 m"
@@ -90,9 +94,11 @@ final class GameState: ObservableObject {
     private var hasFiredSpaghettificationHaptic: Bool = false
     // Doppler wind frame counter (don't fire every frame)
     private var dopplerFrameCounter: Int = 0
+    private var lastPersistTime: TimeInterval = 0
 
     init() {
         haptics.prepareEngine()
+        restoreProgress()
     }
 
     // MARK: - Dispatch
@@ -103,7 +109,7 @@ final class GameState: ObservableObject {
             mode = .playing
             physics.reset()
             physics.setInitialDrop(fromHeight: 50.0) // Start 50m up
-            stats = GameStats()
+            beginNewRunKeepingProgress()
             applyMutationsToEngine()
             startGameLoop()
 
@@ -115,6 +121,7 @@ final class GameState: ObservableObject {
         case .pause:
             mode = .paused
             stopGameLoop()
+            persistProgress(force: true)
 
         case .resume:
             mode = .playing
@@ -123,6 +130,7 @@ final class GameState: ObservableObject {
         case .openLab:
             mode = .lab
             stopGameLoop()
+            persistProgress(force: true)
 
         case .closeLab:
             mode = .playing
@@ -135,8 +143,10 @@ final class GameState: ObservableObject {
                 activeMutations.append(mutation)
             }
             applyMutationsToEngine()
+            persistProgress(force: true)
 
         case .reset:
+            persistProgress(force: true)
             stopGameLoop()
             mode = .title
             physics.reset()
@@ -146,12 +156,30 @@ final class GameState: ObservableObject {
             screenShakeIntensity = 0
             invertColors = false
 
+        case .resetProgress:
+            stopGameLoop()
+            ProgressStore.shared.reset()
+            stats = GameStats()
+            activeMutations = []
+            bestAltitude = 0
+            bestAltitudeDisplay = LogarithmicScaler.formatAltitude(0)
+            applyMutationsToEngine()
+            mode = .title
+            physics.reset()
+            altitude = 0
+            velocity = 0
+            currentPhase = .ground
+            screenShakeIntensity = 0
+            invertColors = false
+            progressEpoch += 1
+
         case .physicsUpdate(let frame):
             updateFromPhysics(frame)
 
         case .collectDarkMatter(let amount):
             stats.currentDarkMatter += amount
             stats.totalDarkMatter += amount
+            persistProgress(force: true)
         }
     }
 
@@ -205,6 +233,7 @@ final class GameState: ObservableObject {
         if frame.altitude >= 1.305e26 {
             mode = .victory
             stopGameLoop()
+            persistProgress(force: true)
         }
     }
 
@@ -232,10 +261,17 @@ final class GameState: ObservableObject {
         // Update stats
         if frame.altitude > stats.maxAltitude {
             stats.maxAltitude = frame.altitude
-            let phase = WorldPhase.phase(forAltitude: frame.altitude)
-            if phase.rawValue > stats.highestPhase.rawValue {
-                stats.highestPhase = phase
-            }
+        }
+        if frame.altitude > bestAltitude {
+            bestAltitude = frame.altitude
+            bestAltitudeDisplay = LogarithmicScaler.formatAltitude(bestAltitude)
+            persistProgress()
+        }
+        let phase = WorldPhase.phase(forAltitude: max(bestAltitude, stats.maxAltitude))
+        if let newIndex = WorldPhase.allCases.firstIndex(of: phase),
+           let oldIndex = WorldPhase.allCases.firstIndex(of: stats.highestPhase),
+           newIndex > oldIndex {
+            stats.highestPhase = phase
         }
 
         // Display strings
@@ -272,6 +308,52 @@ final class GameState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.showTapFeedback = false
         }
+    }
+
+    // MARK: - Persistence
+
+    /// Lab unlocks use the lifetime best, including the current run.
+    var labUnlockAltitude: Double {
+        max(bestAltitude, stats.maxAltitude)
+    }
+
+    func persistProgress(force: Bool = false) {
+        let now = Date().timeIntervalSince1970
+        if !force && now - lastPersistTime < 1.0 { return }
+        lastPersistTime = now
+
+        ProgressStore.shared.update { saved in
+            saved.bestAltitude = max(saved.bestAltitude, bestAltitude)
+            saved.highestPhase = WorldPhase.phase(forAltitude: saved.bestAltitude)
+            saved.currentDarkMatter = stats.currentDarkMatter
+            saved.totalDarkMatter = stats.totalDarkMatter
+            saved.mutationIDs = activeMutations.map(\.id)
+        }
+    }
+
+    private func restoreProgress() {
+        let saved = ProgressStore.shared.load()
+        bestAltitude = saved.bestAltitude
+        bestAltitudeDisplay = LogarithmicScaler.formatAltitude(saved.bestAltitude)
+        stats.currentDarkMatter = saved.currentDarkMatter
+        stats.totalDarkMatter = saved.totalDarkMatter
+        stats.highestPhase = saved.highestPhase
+        stats.maxAltitude = saved.bestAltitude
+        activeMutations = saved.mutationIDs.compactMap { id in
+            MutationCatalog.all.first { $0.id == id }
+        }
+        applyMutationsToEngine()
+    }
+
+    private func beginNewRunKeepingProgress() {
+        let darkMatter = stats.currentDarkMatter
+        let totalDarkMatter = stats.totalDarkMatter
+        let highestPhase = stats.highestPhase
+        stats = GameStats()
+        stats.currentDarkMatter = darkMatter
+        stats.totalDarkMatter = totalDarkMatter
+        stats.highestPhase = highestPhase
+        stats.maxAltitude = 0
     }
 
     // MARK: - Mutations

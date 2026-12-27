@@ -5,6 +5,7 @@
 // The "Stretch": a growing low-frequency hum as the trampoline sinks.
 // The "Release": a sharp transient crack when the stickman launches.
 // The "Perfect": screen-shaking intensity reserved for flawless timing.
+// Devices without a Taptic Engine (Simulator, many iPads) skip playback.
 
 import CoreHaptics
 import UIKit
@@ -14,28 +15,59 @@ final class HapticsManager {
     private var stretchPlayer: CHHapticAdvancedPatternPlayer?
     private var isEngineReady = false
 
+    /// Simulator, iPad, and some older devices report no haptic hardware.
+    /// Every playback path must no-op instead of throwing.
+    private var hardwareSupportsHaptics: Bool {
+        CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    }
+
     // MARK: - Engine Lifecycle
 
     func prepareEngine() {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        guard hardwareSupportsHaptics else {
+            engine = nil
+            isEngineReady = false
+            return
+        }
 
         do {
-            engine = try CHHapticEngine()
-            engine?.playsHapticsOnly = true
+            if engine == nil {
+                engine = try CHHapticEngine()
+                engine?.playsHapticsOnly = true
 
-            engine?.stoppedHandler = { [weak self] reason in
-                self?.isEngineReady = false
-            }
-
-            engine?.resetHandler = { [weak self] in
-                do {
-                    try self?.engine?.start()
-                    self?.isEngineReady = true
-                } catch {
+                engine?.stoppedHandler = { [weak self] _ in
                     self?.isEngineReady = false
+                }
+
+                engine?.resetHandler = { [weak self] in
+                    self?.restartEngineAfterReset()
                 }
             }
 
+            try engine?.start()
+            isEngineReady = true
+        } catch {
+            engine = nil
+            isEngineReady = false
+        }
+    }
+
+    /// Returns a running engine, or nil when haptics are unavailable.
+    private func readyEngine() -> CHHapticEngine? {
+        guard hardwareSupportsHaptics else { return nil }
+        if !isEngineReady || engine == nil {
+            prepareEngine()
+        }
+        guard isEngineReady, let engine else { return nil }
+        return engine
+    }
+
+    private func restartEngineAfterReset() {
+        guard hardwareSupportsHaptics else {
+            isEngineReady = false
+            return
+        }
+        do {
             try engine?.start()
             isEngineReady = true
         } catch {
@@ -48,7 +80,7 @@ final class HapticsManager {
     /// A continuous, low-intensity haptic that grows as the trampoline
     /// bends further. Feels like rubber stretching under your thumb.
     func playStretch(intensity: Float) {
-        guard isEngineReady, let engine = engine else { return }
+        guard let engine = readyEngine() else { return }
 
         let clampedIntensity = min(max(intensity, 0.0), 1.0)
 
@@ -83,7 +115,7 @@ final class HapticsManager {
     /// A sharp, high-intensity transient. The snap of a rubber band.
     /// The crack of a whip. The sound of physics being violated.
     func playRelease() {
-        guard isEngineReady, let engine = engine else { return }
+        guard let engine = readyEngine() else { return }
 
         do {
             // Sharp transient hit
@@ -131,7 +163,7 @@ final class HapticsManager {
     /// Reserved for the rarest of taps. A double-transient with a
     /// resonant decay. The user's finger will remember this.
     func playPerfect() {
-        guard isEngineReady, let engine = engine else { return }
+        guard let engine = readyEngine() else { return }
 
         do {
             let events: [CHHapticEvent] = [
@@ -188,7 +220,7 @@ final class HapticsManager {
 
     /// A soft thud when the stickman first contacts the trampoline.
     func playLanding() {
-        guard isEngineReady, let engine = engine else { return }
+        guard let engine = readyEngine() else { return }
 
         do {
             let thud = CHHapticEvent(
@@ -213,7 +245,7 @@ final class HapticsManager {
     /// High velocity: rapid, sharp pulses (screaming through spacetime).
     /// Near light speed: silence (no medium to carry vibration in vacuum).
     func playDopplerWind(speedRatio: Float) {
-        guard isEngineReady, let engine = engine else { return }
+        guard let engine = readyEngine() else { return }
         guard speedRatio < 0.95 else { return } // Near c: eerie silence. Vacuum wins.
 
         let clampedRatio = min(max(speedRatio, 0.0), 0.95)
@@ -251,7 +283,7 @@ final class HapticsManager {
     /// Fires once at onset (0.5c). The stickman should feel this in its bones.
     /// (It doesn't have bones. It's a line. The user has bones though.)
     func playSpaghettificationOnset() {
-        guard isEngineReady, let engine = engine else { return }
+        guard let engine = readyEngine() else { return }
 
         do {
             let events: [CHHapticEvent] = [

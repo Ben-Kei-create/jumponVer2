@@ -8,7 +8,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var state: GameState
-    @StateObject private var milestones = MilestoneManager()
+    @EnvironmentObject var milestones: MilestoneManager
 
     var body: some View {
         ZStack {
@@ -18,7 +18,7 @@ struct ContentView: View {
                     .transition(.opacity)
 
             case .playing, .paused:
-                GamePlayView(milestones: milestones)
+                GamePlayView()
                     .transition(.opacity)
 
             case .lab:
@@ -36,6 +36,9 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: state.mode)
+        .onChange(of: state.progressEpoch) { _, _ in
+            milestones.resetUnlockedMilestones()
+        }
     }
 }
 
@@ -94,6 +97,12 @@ struct TitleView: View {
                     .font(.system(size: 11, weight: .light, design: .monospaced))
                     .foregroundColor(.gray.opacity(0.6))
 
+                if state.bestAltitude > 0 {
+                    Text("BEST  \(state.bestAltitudeDisplay)")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundColor(.gray)
+                }
+
                 Spacer()
 
                 // Start button
@@ -120,7 +129,7 @@ struct TitleView: View {
 
 struct GamePlayView: View {
     @EnvironmentObject var state: GameState
-    @ObservedObject var milestones: MilestoneManager
+    @EnvironmentObject var milestones: MilestoneManager
 
     var body: some View {
         ZStack {

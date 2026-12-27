@@ -32,6 +32,20 @@ final class MilestoneManager: ObservableObject {
 
     init() {
         loadMilestones()
+        restoreUnlockedMilestones()
+    }
+
+    func restoreUnlockedMilestones() {
+        let saved = ProgressStore.shared.load()
+        reachedMilestones = Set(saved.unlockedMilestoneAltitudes)
+        latestMilestone = nil
+        showMilestonePopup = false
+    }
+
+    func resetUnlockedMilestones() {
+        reachedMilestones = []
+        latestMilestone = nil
+        showMilestonePopup = false
     }
 
     private func loadMilestones() {
@@ -52,6 +66,7 @@ final class MilestoneManager: ObservableObject {
             guard !reachedMilestones.contains(milestone.altitude) else { continue }
             if altitude >= milestone.altitude {
                 reachedMilestones.insert(milestone.altitude)
+                persistUnlockedMilestones()
                 latestMilestone = milestone
                 showMilestonePopup = true
 
@@ -69,6 +84,13 @@ final class MilestoneManager: ObservableObject {
     var progress: Double {
         guard !milestones.isEmpty else { return 0 }
         return Double(reachedMilestones.count) / Double(milestones.count)
+    }
+
+    private func persistUnlockedMilestones() {
+        let altitudes = Array(reachedMilestones).sorted()
+        ProgressStore.shared.update { saved in
+            saved.unlockedMilestoneAltitudes = altitudes
+        }
     }
 
     // MARK: - Fallback Data
