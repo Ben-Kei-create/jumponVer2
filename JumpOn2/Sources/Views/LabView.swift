@@ -9,9 +9,10 @@ import SwiftUI
 
 struct LabView: View {
     @EnvironmentObject var state: GameState
+    @State private var showResetConfirm = false
 
     private var availableMutations: [Mutation] {
-        MutationCatalog.available(forMaxAltitude: state.stats.maxAltitude)
+        MutationCatalog.available(forMaxAltitude: state.labUnlockAltitude)
     }
 
     var body: some View {
@@ -58,7 +59,24 @@ struct LabView: View {
                                 .stroke(Color.black.opacity(0.2), lineWidth: 1)
                         )
                 }
+
+                Button(action: { showResetConfirm = true }) {
+                    Text("RESET PROGRESS")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .tracking(2)
+                        .foregroundColor(.gray)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                }
             }
+        }
+        .alert("Reset Progress?", isPresented: $showResetConfirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Reset", role: .destructive) {
+                state.dispatch(.resetProgress)
+            }
+        } message: {
+            Text("Best altitude, milestones, Dark Matter, and Lab upgrades will be erased on this device.")
         }
     }
 

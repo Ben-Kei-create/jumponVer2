@@ -17,7 +17,8 @@ JumpOn2/
 │   │   ├── PhysicsEngine.swift   # Core physics: gravity, drag, trampoline, relativity
 │   │   └── LogarithmicScaler.swift # Maps 1m–10²⁶m to screen coordinates
 │   ├── State/
-│   │   └── GameState.swift       # MVVM + Redux-like single source of truth
+│   │   ├── GameState.swift       # MVVM + Redux-like single source of truth
+│   │   └── ProgressStore.swift   # UserDefaults persistence for lifetime progress
 │   ├── Rendering/
 │   │   └── GameCanvas.swift      # SwiftUI Canvas rendering (no SpriteKit)
 │   ├── Haptics/
@@ -77,5 +78,6 @@ Seven mutations purchasable with Dark Matter:
 - SwiftUI (iOS 17+)
 - Combine for reactive state
 - Canvas API for rendering
-- CoreHaptics for tactile feedback
+- CoreHaptics for tactile feedback (no-op on devices without haptics)
+- UserDefaults for on-device progress (best altitude, milestones, Dark Matter, Lab upgrades)
 - No external dependencies
